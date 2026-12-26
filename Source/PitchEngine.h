@@ -8,7 +8,9 @@ class PitchEngine
 public:
     void prepare(double sampleRate, int maxBlockSize);
     float processSample(float input, float retuneSpeedMs, int scaleMask,
-                        float transposeSt = 0.0f, float formantSt = 0.0f);
+                        float transposeSt = 0.0f, float formantSt = 0.0f,
+                        float humanize = 0.0f, float flexTune = 0.0f,
+                        bool pitchCorrectionOn = true, bool transposeOn = true, bool formantOn = true);
 
     float getLastCorrectionCents() const noexcept { return lastCorrectionCents; }
     int getLastDetectedPitchClass() const noexcept { return lastDetectedPitchClass; }

@@ -3,7 +3,7 @@
 void PitchEngine::prepare(double sampleRate, int /*maxBlockSize*/)
 {
     fs = std::max(8000.0, sampleRate);
-    bufferSize = std::max(1024, static_cast<int>(fs * 0.05)); // 50ms ring buffer
+    bufferSize = std::max(1024, static_cast<int>(fs * 0.05));
     ringBuffer.assign(static_cast<size_t>(bufferSize), 0.0f);
 
     const int windowSize = std::min(512, bufferSize / 2);
@@ -16,18 +16,19 @@ void PitchEngine::prepare(double sampleRate, int /*maxBlockSize*/)
     lastCorrectionCents = 0.0f;
     lastDetectedPitchClass = -1;
     samplesSinceDetect = 0;
-    detectInterval = std::max(32, static_cast<int>(fs * 0.005)); // Detect every 5ms
+    detectInterval = std::max(32, static_cast<int>(fs * 0.005));
 }
 
 float PitchEngine::processSample(float input, float retuneSpeedMs, int scaleMask,
-                                 float transposeSt, float formantSt)
+                                 float transposeSt, float formantSt,
+                                 float humanize, float flexTune,
+                                 bool pitchCorrectionOn, bool transposeOn, bool formantOn)
 {
     if (ringBuffer.empty())
         return input;
 
     ringBuffer[static_cast<size_t>(writePos)] = input;
 
-    // Periodic pitch detection (zero heap allocations)
     if (++samplesSinceDetect >= detectInterval)
     {
         samplesSinceDetect = 0;
@@ -44,7 +45,7 @@ float PitchEngine::processSample(float input, float retuneSpeedMs, int scaleMask
             int pitchClass = -1;
             float targetFreq = quantizeFrequency(detectedFreq, scaleMask, pitchClass);
             lastDetectedPitchClass = pitchClass;
-            targetPitchRatio = targetFreq / detectedFreq;
+            targetPitchRatio = pitchCorrectionOn ? (targetFreq / detectedFreq) : 1.0f;
         }
         else
         {
@@ -53,22 +54,33 @@ float PitchEngine::processSample(float input, float retuneSpeedMs, int scaleMask
         }
     }
 
-    // Smooth pitch ratio according to Retune Speed (0ms = hard tune)
-    float coeff = (retuneSpeedMs <= 0.5f)
-        ? 1.0f
-        : (1.0f - std::exp(-1.0f / (static_cast<float>(fs) * retuneSpeedMs * 0.001f)));
-    currentPitchRatio += coeff * (targetPitchRatio - currentPitchRatio);
+    // Flex-Tune & Humanize
+    float centsOff = std::abs(1200.0f * std::log2(std::max(0.001f, targetPitchRatio)));
+    float flexFactor = 1.0f;
+    if (flexTune > 0.0f && centsOff < 50.0f)
+    {
+        float proximity = 1.0f - (centsOff / 50.0f);
+        flexFactor = 1.0f - (flexTune * proximity * 0.75f);
+    }
 
-    lastCorrectionCents = (currentPitchRatio > 0.001f)
+    float effectiveRetuneMs = retuneSpeedMs * (1.0f + humanize * 2.5f);
+    float coeff = (effectiveRetuneMs <= 0.5f)
+        ? 1.0f
+        : (1.0f - std::exp(-1.0f / (static_cast<float>(fs) * effectiveRetuneMs * 0.001f)));
+
+    currentPitchRatio += (coeff * flexFactor) * (targetPitchRatio - currentPitchRatio);
+
+    lastCorrectionCents = (currentPitchRatio > 0.001f && pitchCorrectionOn)
         ? 1200.0f * std::log2(currentPitchRatio)
         : 0.0f;
 
-    // Apply transpose (pitch shift in semitones)
-    float transposeRatio = std::pow(2.0f, transposeSt / 12.0f);
+    float activeTranspose = transposeOn ? transposeSt : 0.0f;
+    float activeFormant   = formantOn ? formantSt : 0.0f;
+
+    float transposeRatio  = std::pow(2.0f, activeTranspose / 12.0f);
     float finalPitchRatio = currentPitchRatio * transposeRatio;
 
-    // Formant approximation via grain size scaling
-    float formantRatio = std::clamp(std::pow(2.0f, formantSt / 12.0f), 0.5f, 2.0f);
+    float formantRatio = std::clamp(std::pow(2.0f, activeFormant / 12.0f), 0.5f, 2.0f);
     float grainSize = static_cast<float>(fs * 0.025) / formantRatio;
     grainSize = std::clamp(grainSize, 64.0f, static_cast<float>(bufferSize - 32));
 
@@ -96,8 +108,7 @@ float PitchEngine::detectPitch(const float* buf, int size) const
 {
     int minLag = std::max(2, static_cast<int>(fs / 1000.0));
     int maxLag = std::min(size / 2, static_cast<int>(fs / 70.0));
-    if (maxLag <= minLag)
-        return 0.0f;
+    if (maxLag <= minLag) return 0.0f;
 
     float bestCorr = -1.0f;
     int bestLag = 0;
