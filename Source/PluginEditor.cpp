@@ -19,8 +19,10 @@ OpenTuneAudioProcessorEditor::OpenTuneAudioProcessorEditor(OpenTuneAudioProcesso
     scaleBox.addItemList({"Chromatic", "Major", "Minor"}, 1);
     addAndMakeVisible(keyBox);
     addAndMakeVisible(scaleBox);
-    keyLabel.setText("KEY", juce::Justification::centredLeft);
-    scaleLabel.setText("SCALE", juce::Justification::centredLeft);
+    keyLabel.setText("KEY", juce::dontSendNotification);
+    keyLabel.setJustificationType(juce::Justification::centredLeft);
+    scaleLabel.setText("SCALE", juce::dontSendNotification);
+    scaleLabel.setJustificationType(juce::Justification::centredLeft);
     addAndMakeVisible(keyLabel);
     addAndMakeVisible(scaleLabel);
 
@@ -51,7 +53,8 @@ OpenTuneAudioProcessorEditor::OpenTuneAudioProcessorEditor(OpenTuneAudioProcesso
 
     harmonyIntervalBox.addItemList({"+3rd", "-3rd", "+5th", "-5th", "+Oct", "-Oct"}, 1);
     addAndMakeVisible(harmonyIntervalBox);
-    intervalLabel.setText("INTERVAL", juce::Justification::centred);
+    intervalLabel.setText("INTERVAL", juce::dontSendNotification);
+    intervalLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(intervalLabel);
 
     setupKnob(atmosSpreadSlider, atmosSpreadLabel, "SPREAD", " %");
@@ -66,7 +69,8 @@ OpenTuneAudioProcessorEditor::OpenTuneAudioProcessorEditor(OpenTuneAudioProcesso
     reverbMixSlider.setColour(juce::Slider::trackColourId, juce::Colour(0xFF00D8FF));
     reverbMixSlider.setColour(juce::Slider::thumbColourId, juce::Colours::white);
     addAndMakeVisible(reverbMixSlider);
-    reverbMixLabel.setText("MIX", juce::Justification::centred);
+    reverbMixLabel.setText("MIX", juce::dontSendNotification);
+    reverbMixLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(reverbMixLabel);
 
     // Attachments
@@ -117,7 +121,8 @@ void OpenTuneAudioProcessorEditor::setupKnob(juce::Slider& s, juce::Label& l,
     s.setColour(juce::Slider::thumbColourId, juce::Colours::white);
     addAndMakeVisible(s);
 
-    l.setText(title, juce::Justification::centred);
+    l.setText(title, juce::dontSendNotification);
+    l.setJustificationType(juce::Justification::centred);
     l.setFont(11.0f);
     l.setColour(juce::Label::textColourId, juce::Colour(0xFFE6ECF2));
     addAndMakeVisible(l);
