@@ -25,10 +25,20 @@ jobs:
       - name: Build VST3 & AU
         run: cmake --build build --config Release --parallel
 
-      - name: Upload Artifacts
+      - name: Upload Windows VST3
+        if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: OpenTune-${{ matrix.os }}
+          name: OpenTune-Windows-VST3
+          path: build/OpenTune_artefacts/Release/VST3/
+          if-no-files-found: error
+
+      - name: Upload macOS VST3 & AU
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenTune-macOS
           path: |
             build/OpenTune_artefacts/Release/VST3/
             build/OpenTune_artefacts/Release/AU/
+          if-no-files-found: warn
